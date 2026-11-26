@@ -18,8 +18,12 @@
     <h1>📝 Регистрация в клубе</h1>
     <p>Только для жителей Волгодонска и района</p>
   </header>
-
-  <div id="geoStatus" class="geo-status geo-loading">📍 Определяем ваше местоположение...</div>
+<div class="form-group">
+  <label for="inviteCode">Код приглашения *</label>
+  <input type="text" id="inviteCode" name="inviteCode"
+         placeholder="Спросите у того, кто вас пригласил"
+         required autocomplete="off">
+</div>
 
   <form id="registerForm" class="hidden">
     <div class="form-group">
@@ -122,7 +126,21 @@
 
     <div class="form-group">
       <label>Населённый пункт *</label>
-      <input type="text" id="location" required placeholder="Волгодонск">
+      <input type="text" id="location" name="location"
+       placeholder="Волгодонск"
+       list="cities-list"
+       required
+       autocomplete="off">
+<datalist id="cities-list">
+  <option value="Волгодонск">
+  <option value="Цимлянск">
+  <option value="Романовская">
+  <option value="Лагутники">
+  <option value="Парамонов">
+  <option value="Солнечный">
+  <option value="Морозов">
+  <option value="Донской">
+</datalist>
     </div>
       <!-- Согласие на обработку персональных данных -->
       <div class="form-group" style="margin-top: 15px; margin-bottom: 20px;">

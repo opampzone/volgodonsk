@@ -1,8 +1,9 @@
+// public/js/register.js
 console.log('🚀 register.js загружен');
 
-// Функция для переключения видимости пароля
 function togglePassword(inputId, btn) {
   const input = document.getElementById(inputId);
+  if (!input) return;
   if (input.type === 'password') {
     input.type = 'text';
     btn.textContent = '🙈';
@@ -11,8 +12,9 @@ function togglePassword(inputId, btn) {
     btn.textContent = '👁️';
   }
 }
+window.togglePassword = togglePassword;
 
-// Показывать/скрывать поля ремонтника при выборе роли
+// Показывать/скрывать поля ремонтника
 document.getElementById('roleRepairman').addEventListener('change', (e) => {
   const show = e.target.checked;
   document.getElementById('repairmanTypeBlock').classList.toggle('hidden', !show);
@@ -21,9 +23,19 @@ document.getElementById('roleRepairman').addEventListener('change', (e) => {
   document.getElementById('phone').required = show;
 });
 
-// Отправка формы регистрации
+// Форма показывается сразу — без геолокации
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('registerForm');
+  const geoStatus = document.getElementById('geoStatus');
+  if (form) form.classList.remove('hidden');
+  if (geoStatus) geoStatus.style.display = 'none';
+});
+
 document.getElementById('registerForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+
+  const statusEl = document.getElementById('statusMessage');
+  const btn = document.getElementById('submitBtn');
 
   const roles = [];
   if (document.getElementById('roleProfessional').checked) roles.push('professional');
@@ -32,15 +44,23 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
   if (document.getElementById('roleSeller').checked) roles.push('seller');
 
   if (roles.length === 0) {
-    document.getElementById('statusMessage').innerHTML = '<div class="error">⚠️ Выберите хотя бы одну роль</div>';
+    statusEl.innerHTML = '<div class="error">⚠️ Выберите хотя бы одну роль</div>';
     return;
   }
 
   const repairmanType = document.querySelector('input[name="repairmanType"]:checked')?.value || null;
   const location = document.getElementById('location').value.trim();
 
+  // Клиентская валидация — та же логика, что и в auth.js на сервере
   if (!isValidLocation(location)) {
-    document.getElementById('statusMessage').innerHTML = '<div class="error">❌ Населённый пункт не входит в список разрешённых</div>';
+    statusEl.innerHTML = '<div class="error">❌ Укажите населённый пункт из разрешённого списка (Волгодонск и район)</div>';
+    document.getElementById('location').focus();
+    return;
+  }
+
+  const password = document.getElementById('password').value;
+  if (password.length < 8) {
+    statusEl.innerHTML = '<div class="error">❌ Пароль должен быть не менее 8 символов</div>';
     return;
   }
 
@@ -54,7 +74,7 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
 
   const data = {
     login: document.getElementById('login').value.trim(),
-    password: document.getElementById('password').value,
+    password,
     email: document.getElementById('email').value.trim() || null,
     full_name: document.getElementById('fullName').value.trim(),
     roles,
@@ -63,10 +83,10 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     resume: document.getElementById('resume').value.trim() || null,
     phone: document.getElementById('phone').value.trim() || null,
     telegram: document.getElementById('telegram').value.trim() || null,
+	invite_code: document.getElementById('inviteCode').value.trim(),
     location
   };
 
-  const btn = document.getElementById('submitBtn');
   btn.disabled = true;
   btn.textContent = '⏳ Регистрация...';
 
@@ -74,43 +94,26 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
     const res = await fetch('/api/volgodonsk/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify(data)
     });
     const result = await res.json();
 
     if (result.success) {
-      document.getElementById('statusMessage').innerHTML =
-        `<div class="success">🎉 ${result.message}<br><br><a href="/volgodonsk/login.html" style="color:#4caf50;">→ Перейти ко входу</a></div>`;
+      if (result.token) localStorage.setItem('volg_token', result.token);
+      if (result.user) localStorage.setItem('volg_user', JSON.stringify(result.user));
+
+      statusEl.innerHTML = `<div class="success">🎉 ${result.message}<br><br>Перенаправление в личный кабинет...</div>`;
       btn.textContent = '✅ Готово';
+      setTimeout(() => { window.location.href = '/volgodonsk/dashboard.html'; }, 1200);
     } else {
-      document.getElementById('statusMessage').innerHTML = `<div class="error">❌ ${result.error}</div>`;
+      statusEl.innerHTML = `<div class="error">❌ ${result.error}</div>`;
       btn.disabled = false;
       btn.textContent = '✅ Зарегистрироваться';
     }
   } catch (err) {
-    document.getElementById('statusMessage').innerHTML = `<div class="error">❌ Ошибка сети: ${err.message}</div>`;
+    statusEl.innerHTML = `<div class="error">❌ Ошибка сети: ${err.message}</div>`;
     btn.disabled = false;
     btn.textContent = '✅ Зарегистрироваться';
   }
 });
-
-// Запуск определения геолокации при загрузке страницы
-(async function initGeo() {
-  const geoStatus = document.getElementById('geoStatus');
-  const city = await detectCity();
-
-  if (city) {
-    if (isValidLocation(city)) {
-      geoStatus.className = 'geo-status geo-ok';
-      geoStatus.textContent = `✅ Ваш регион: ${city}. Регистрация доступна.`;
-      document.getElementById('location').value = city;
-      document.getElementById('registerForm').classList.remove('hidden');
-    } else {
-      geoStatus.className = 'geo-status geo-error';
-      geoStatus.textContent = `❌ Регистрация в регионе "${city}" невозможна. Доступно только для Волгодонска и района.`;
-    }
-  } else {
-    geoStatus.className = 'geo-status geo-error';
-    geoStatus.innerHTML = '⚠️ Не удалось определить местоположение. Попробуйте обновить страницу, включить GPS или ввести город вручную.<br><br><button onclick="location.reload()" style="margin-top:10px;padding:8px 16px;background:#2196f3;color:white;border:none;border-radius:4px;cursor:pointer;">🔄 Обновить</button>';
-  }
-})();

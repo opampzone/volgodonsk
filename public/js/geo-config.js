@@ -1,8 +1,7 @@
 // public/js/geo-config.js
-// =====================================================
-// ОБЩИЙ ФАЙЛ ГЕОЛОКАЦИИ
-// Ключ Dadata живёт на сервере (.env). Браузер запрашивает /api/volgodonsk/geo/ip.
-// =====================================================
+// Только справочник населённых пунктов и валидация.
+// Никаких запросов к Dadata / Nominatim / GPS — регистрация по приглашению,
+// человек получает ссылку от знакомого и сам знает, откуда он.
 
 const ALLOWED_LOCATIONS = [
   'волгодонск', 'цимлянск', 'романовская', 'лагутники', 'парамонов',
@@ -23,7 +22,6 @@ const ALLOWED_LOCATIONS = [
   'zhukovskaya'
 ];
 
-// ✅ ФИКС: добавлены «г.», «город» — Dadata иногда возвращает "г Волгодонск"
 function normalizeLocation(loc) {
   if (!loc) return '';
   return loc.toLowerCase()
@@ -47,59 +45,4 @@ function isValidLocation(location) {
   return ALLOWED_LOCATIONS.some(allowed =>
     normalized.includes(allowed) || transliterated.includes(allowed)
   );
-}
-
-// --- GPS через Nominatim (без ключа, публичный OSM) ---
-async function getCityByGPS() {
-  if (!navigator.geolocation) return null;
-
-  try {
-    const position = await new Promise((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
-        timeout: 10000,
-        maximumAge: 10 * 60 * 1000,
-        enableHighAccuracy: false
-      });
-    });
-
-    const url = 'https://nominatim.openstreetmap.org/reverse'
-      + `?format=json&lat=${position.coords.latitude}`
-      + `&lon=${position.coords.longitude}`
-      + '&accept-language=ru&zoom=10';
-
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    return data.address?.city
-        || data.address?.town
-        || data.address?.village
-        || data.address?.hamlet
-        || null;
-  } catch (e) {
-    console.log('GPS недоступен:', e.message);
-    return null;
-  }
-}
-
-// --- IP через наш серверный прокси (ключ Dadata на сервере) ---
-async function getCityByIP() {
-  try {
-    const res = await fetch('/api/volgodonsk/geo/ip', {
-      credentials: 'same-origin'
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data.success ? data.city : null;
-  } catch (e) {
-    console.log('IP-определение недоступно:', e.message);
-    return null;
-  }
-}
-
-// Главная функция: GPS → IP → null (ручной ввод)
-async function detectCity() {
-  let city = await getCityByGPS();
-  if (!city) city = await getCityByIP();
-  return city;
 }

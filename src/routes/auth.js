@@ -66,6 +66,11 @@ function normalizePhone(phone) {
 module.exports = function registerAuthRoutes(app) {
 
   // === РЕГИСТРАЦИЯ ===
+  const { invite_code } = req.body || {};
+const INVITE = process.env.REGISTER_INVITE_CODE || '';
+if (INVITE && invite_code !== INVITE) {
+  return res.status(403).json({ success: false, error: 'Неверный код приглашения' });
+}
   app.post('/api/volgodonsk/register', registerLimiter, async (req, res) => {
     try {
       if (getSetting('maintenance_mode', false)) {
