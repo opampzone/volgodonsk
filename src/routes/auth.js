@@ -41,7 +41,6 @@ async function verifyPassword(plain, storedHash) {
     const ok = await bcrypt.compare(String(plain), storedHash);
     return { ok };
   }
-  // Legacy plaintext (до миграции)
   if (storedHash === plain) return { ok: true, needsRehash: true };
   return { ok: false };
 }
@@ -51,7 +50,6 @@ async function rehash(userId, plainPassword) {
   await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hash, userId]);
 }
 
-// Нормализация телефона. Возвращает { value } или { error }
 function normalizePhone(phone) {
   if (!phone || String(phone).trim() === '') return { value: null };
   let digits = String(phone).trim().replace(/\D/g, '');
@@ -66,17 +64,24 @@ function normalizePhone(phone) {
 module.exports = function registerAuthRoutes(app) {
 
   // === РЕГИСТРАЦИЯ ===
-  const { invite_code } = req.body || {};
-const INVITE = process.env.REGISTER_INVITE_CODE || '';
-if (INVITE && invite_code !== INVITE) {
-  return res.status(403).json({ success: false, error: 'Неверный код приглашения' });
-}
   app.post('/api/volgodonsk/register', registerLimiter, async (req, res) => {
     try {
+      // Проверка кода приглашения — ВНУТРИ обработчика
+      const INVITE = process.env.REGISTER_INVITE_CODE || '';
+      if (INVITE) {
+        const inviteCode = req.body && req.body.invite_code
+          ? String(req.body.invite_code).trim()
+          : '';
+        if (inviteCode !== INVITE) {
+          return res.status(403).json({ success: false, error: 'Неверный код приглашения' });
+        }
+      }
+
       if (getSetting('maintenance_mode', false)) {
         return res.status(503).json({ success: false, error: 'Сервис на обслуживании' });
       }
-      if (!getSetting('registration_open', true)) {
+      // Fail-safe: если настройка не загрузилась, регистрация считается закрытой
+      if (!getSetting('registration_open', false)) {
         return res.status(403).json({ success: false, error: 'Регистрация временно закрыта' });
       }
 
@@ -112,7 +117,6 @@ if (INVITE && invite_code !== INVITE) {
       if (phoneResult.error) return res.status(400).json({ success: false, error: phoneResult.error });
       const normalizedPhone = phoneResult.value;
 
-      // Уникальность
       const { rows: byLogin } = await pool.query('SELECT 1 FROM users WHERE login = $1', [normalizedLogin]);
       if (byLogin.length) return res.status(400).json({ success: false, error: 'Этот логин уже занят' });
       if (normalizedEmail) {
@@ -181,7 +185,6 @@ if (INVITE && invite_code !== INVITE) {
         return res.status(401).json({ success: false, error: 'Неверный логин или пароль' });
       }
 
-      // Auto-migration: старый plaintext → bcrypt
       if (check.needsRehash) {
         await rehash(user.id, password);
         console.log(`🔐 Пароль пользователя ${user.login} миграирован в bcrypt`);
@@ -208,7 +211,6 @@ if (INVITE && invite_code !== INVITE) {
       const { email, phone, telegram, currentPassword, newPassword } = req.body || {};
       const userId = req.user.id;
 
-      // --- Смена пароля ---
       if (currentPassword && newPassword) {
         if (newPassword.length < 8 || newPassword.length > 128) {
           return res.status(400).json({ success: false, error: 'Новый пароль должен быть 8–128 символов' });
@@ -226,7 +228,6 @@ if (INVITE && invite_code !== INVITE) {
         return res.json({ success: true, message: 'Пароль успешно изменён' });
       }
 
-      // --- Смена контактов ---
       const phoneResult = normalizePhone(phone);
       if (phoneResult.error) return res.status(400).json({ success: false, error: phoneResult.error });
       const normalizedPhone = phoneResult.value;
@@ -236,7 +237,6 @@ if (INVITE && invite_code !== INVITE) {
         return res.status(400).json({ success: false, error: 'Некорректный email' });
       }
 
-      // Проверка уникальности (исключая себя)
       if (normalizedEmail) {
         const { rows } = await pool.query(
           'SELECT 1 FROM users WHERE email = $1 AND id <> $2',
@@ -244,13 +244,14 @@ if (INVITE && invite_code !== INVITE) {
         );
         if (rows.length) return res.status(400).json({ success: false, error: 'Этот email уже используется' });
       }
-            if (normalizedPhone) {
+      if (normalizedPhone) {
         const { rows } = await pool.query(
           'SELECT 1 FROM users WHERE phone = $1 AND id <> $2',
           [normalizedPhone, userId]
         );
         if (rows.length) return res.status(400).json({ success: false, error: 'Этот номер уже используется' });
       }
+
       const cleanTelegram = telegram ? String(telegram).trim().slice(0, 100) : null;
       await pool.query(
         'UPDATE users SET email = $1, phone = $2, telegram = $3 WHERE id = $4',
@@ -285,14 +286,10 @@ if (INVITE && invite_code !== INVITE) {
       if (!check.ok) return res.status(400).json({ success: false, error: 'Неверный пароль' });
 
       await client.query('BEGIN');
-
-      // Жалобы: FK в вашей схеме без ON DELETE CASCADE — чистим явно
       await client.query(
         'DELETE FROM chat_reports WHERE reporter_id = $1 OR reported_user_id = $1',
         [userId]
       );
-
-      // Остальное удалится каскадом (components, chat_messages, private_messages)
       await client.query('DELETE FROM users WHERE id = $1', [userId]);
       await client.query('COMMIT');
 

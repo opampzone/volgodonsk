@@ -1,5 +1,5 @@
 // src/server.js
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -162,6 +162,7 @@ require('./routes/chat')(app, io);
 require('./routes/admin')(app, io);
 require('./routes/repairmen')(app);
 require('./routes/user')(app);
+require('./routes/club')(app);
 
 loadSettings().then(() => {
   server.listen(PORT, () => {

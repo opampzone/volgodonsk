@@ -153,9 +153,35 @@ function updateChatHeader() {
     }
 }
 
+// === ПОДСВЕТКА АКТИВНОГО КОНТАКТА В САЙДБАРЕ ===
+function setActiveContact(type, userId) {
+    const scope = sidebar || document;
+    // Снимаем подсветку со ВСЕХ элементов (общий чат + контакты)
+    scope.querySelectorAll('.contact-item.active, .contact.active, .chat-item.active, .sidebar-item.active')
+        .forEach(el => el.classList.remove('active'));
+
+    let target = null;
+    if (type === 'general') {
+        // Общий чат: ищем по data-id="general" или по первому элементу без data-id
+        target = scope.querySelector('[data-id="general"]')
+              || scope.querySelector('.general-chat')
+              || scope.querySelector('#general-chat')
+              || scope.querySelector('.contact-item:not([data-id])')
+              || scope.querySelector('.chat-item:not([data-id])');
+    } else if (userId) {
+        // Личный чат: по data-id пользователя
+        target = scope.querySelector(`[data-id="${userId}"]`)
+              || scope.querySelector(`[data-user-id="${userId}"]`)
+              || scope.querySelector(`.contact-item[data-id="${userId}"]`)
+              || scope.querySelector(`.chat-item[data-id="${userId}"]`);
+    }
+    if (target) target.classList.add('active');
+}
+
 // === ОТКРЫТИЕ ДИАЛОГА ===
 async function handleChatSelect(type, userId, userName) {
     currentChat = { type, userId, userName };
+	setActiveContact(type, userId);
     if (window.innerWidth <= 768 && sidebar) sidebar.classList.add('hidden');
     if (chatMessages) {
         clearMessages();
@@ -184,7 +210,35 @@ async function handleChatSelect(type, userId, userName) {
 }
 
 loadContacts(user.id, handleChatSelect);
-handleChatSelect('general', null, 'Общий чат');
+
+// === ОПРЕДЕЛЯЕМ, КАКОЙ ЧАТ ОТКРЫВАТЬ ===
+const urlParams = new URLSearchParams(window.location.search);
+const targetUserId = urlParams.get('user');
+
+if (targetUserId) {
+    // Есть ?user=ID → открываем личный чат (общий НЕ трогаем)
+    setTimeout(async () => {
+        try {
+            const resp = await apiFetch('/users');
+            const data = await resp.json();
+            if (data.success && Array.isArray(data.users)) {
+                const targetUser = data.users.find(u => String(u.id) === String(targetUserId));
+                if (targetUser) {
+                    handleChatSelect('private', targetUser.id, targetUser.full_name || targetUser.login);
+                    return;
+                }
+            }
+            // Если пользователь не найден — всё же открываем общий
+            handleChatSelect('general', null, 'Общий чат');
+        } catch (e) {
+            console.error('Не удалось открыть чат:', e);
+            handleChatSelect('general', null, 'Общий чат');
+        }
+    }, 600);
+} else {
+    // Нет ?user=ID → обычный сценарий, открываем общий
+    handleChatSelect('general', null, 'Общий чат');
+}
 
 // === ЗАМЕТКА ОТ АДМИНА ===
 async function loadUserNote() {
@@ -199,7 +253,11 @@ async function loadUserNote() {
         } else {
             noteEl.classList.add('hidden');
         }
-    } catch (e) { console.error(e); }
+    } catch (e) {
+        // Тихо игнорируем — заметка не критична
+        console.warn('Не удалось загрузить заметку админа:', e);
+        if (noteEl) noteEl.classList.add('hidden');
+    }
 }
 window.loadUserNote = loadUserNote;
 loadUserNote();

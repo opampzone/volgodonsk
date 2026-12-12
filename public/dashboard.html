@@ -1,258 +1,274 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Личный кабинет — Электроника Волгодонска</title>
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔌</text></svg>">
-  <link rel="manifest" href="/volgodonsk/manifest.json">
-  <meta name="theme-color" content="#4caf50">
-  <link rel="stylesheet" href="/volgodonsk/css/dashboard.css?v=6">
-  <script src="/volgodonsk/js/xlsx.full.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет — Электроника Волгодонска</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <header>
-    <h1>👤 Личный кабинет</h1>
-    <div class="header-actions">
-      <a href="/volgodonsk/club.html" class="btn-club">🔍 Клуб</a><a href="/volgodonsk/chat.html" class="btn-club">🔍 Чат</a>
-      <button id="logoutBtn" class="btn-logout">🚪 Выйти</button>
-    </div>
-  </header>
+    <header>
+        <h1>👤 Личный кабинет</h1>
+        <div class="header-actions">
+            <a href="/volgodonsk/club.html" class="btn-club">🔍 Клуб</a>
+            <a href="/volgodonsk/chat.html" class="btn-club">🔍 Чат</a>
+            <button id="logoutBtn" class="btn-logout">🚪 Выйти</button>
+        </div>
+    </header>
 
-  <main id="dashboardContent" class="hidden">
+    <div id="dashboardContent" class="hidden">
 
-  
-    <!-- Профиль -->
-    <section class="card">
-      <h2>📋 Мои данные</h2>
-      <div class="profile-info">
-        <p><strong>Имя:</strong> <span id="userName">—</span></p>
-        <p><strong>Роли:</strong> <span id="userRoles">—</span></p>
-        <p><strong>Город:</strong> <span id="userLocation">—</span></p>
-      </div>
-    </section>
-
-<!-- БЛОК: Область интересов и предложений (раскрывающийся) -->
-<div class="dashboard-block" id="interests-block">
-    <div class="block-header" onclick="toggleDashboardBlock('interests-block')">
-        <h3>💡 Область интересов и предложений</h3>
-        <span class="toggle-icon">▼</span>
-    </div>
-    <div class="block-content">
-        <div class="block-content-inner">
-            <div class="form-group">
-                <label for="interests-input">Ваши интересы (через запятую)</label>
-                <input type="text" id="interests-input" placeholder="Например: пайка SMD, ремонт БП, Arduino">
+        <!-- БЛОК: Мои данные (статичный) -->
+        <div class="dashboard-block static-block">
+            <div class="block-header">
+                <h3>📋 Мои данные</h3>
             </div>
-            <div class="form-group">
-                <label for="suggestions-input">Предложения по развитию сообщества</label>
-                <textarea id="suggestions-input" rows="4" placeholder="Поделитесь своими идеями..."></textarea>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <div class="profile-info">
+                        <p><strong>Имя:</strong> <span id="userName">—</span></p>
+                        <p><strong>Специализация:</strong> <span id="userRoles">—</span></p>
+                        <p><strong>Город:</strong> <span id="userLocation">—</span></p>
+                    </div>
+                </div>
             </div>
-
-            <div id="interests-status" class="interests-status"></div>
-
-            <button class="btn-save" type="button" id="save-interests-btn" onclick="saveInterests()">
-                💾 Сохранить изменения
-            </button>
         </div>
+
+        <!-- БЛОК: Область интересов и предложений (сворачиваемый) -->
+        <div class="dashboard-block collapsible">
+            <div class="block-header" onclick="toggleDashboardBlock(this)">
+                <h3>💡 Область интересов и предложений</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <div class="form-group">
+                        <label for="interests-input">Ваши интересы (через запятую)</label>
+                        <input type="text" id="interests-input" placeholder="Например: пайка SMD, ремонт БП, Arduino">
+                    </div>
+                    <div class="form-group">
+                        <label for="suggestions-input">Предложения по развитию сообщества</label>
+                        <textarea id="suggestions-input" rows="4" placeholder="Поделитесь своими идеями..."></textarea>
+                    </div>
+                    <div id="interests-status" class="interests-status"></div>
+                    <button class="btn-save" type="button" id="save-interests-btn" onclick="saveInterests()">💾 Сохранить изменения</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: Мой прайс-лист (сворачиваемый) -->
+        <div class="dashboard-block collapsible">
+            <div class="block-header" onclick="toggleDashboardBlock(this)">
+                <h3>📦 Мой прайс-лист (компоненты)</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <p class="hint">Загрузите файл (.xlsx, .xls, .csv, .ods) с колонками:<br> Название, Категория, Количество, Цена, Состояние, Описание.<br>Старые товары будут заменены новыми. Макс. 10 мБ. 500 строк. <br><strong style="color:#4caf50;">Рекомендуется формат .xlsx (Excel 2007+)</strong></p>
+                    
+                    <div class="drop-zone" id="dropZone">
+                        <p>📁 Перетащите файл сюда или нажмите для выбора</p>
+                        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.ods" style="display: none;">
+                    </div>
+                    
+                    <div id="previewSection" class="hidden">
+                        <h4>Предпросмотр</h4>
+                        <p>Найдено товаров: <span id="itemsCount">0</span></p>
+                        <button id="uploadBtn" class="btn-upload" disabled>✅ Загрузить на сервер</button>
+                    </div>
+                    
+                    <div id="uploadStatus" class="status"></div>
+                    
+                    <div class="danger-subzone">
+                        <button id="deleteComponentsBtn" class="btn-delete-small">🗑️ Удалить все мои компоненты</button>
+                        <div id="deleteComponentsStatus" class="status"></div>
+                    </div>
+                    
+                    <div class="view-subzone">
+                        <a href="price-list.html" class="btn-view" style="display: inline-block; text-decoration: none;">👁️ Посмотреть мои компоненты в базе →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: Редактировать контакты (сворачиваемый) -->
+        <div class="dashboard-block collapsible">
+            <div class="block-header" onclick="toggleDashboardBlock(this)">
+                <h3>✏️ Редактировать контакты</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <form id="updateForm">
+                        <div class="form-group">
+                            <label for="editEmail">Email</label>
+                            <input type="email" id="editEmail" placeholder="your@email.com" autocomplete="email">
+                        </div>
+                        <div class="form-group">
+                            <label for="editPhone">Телефон</label>
+                            <input type="tel" id="editPhone" placeholder="+7 (999) 123-45-67" autocomplete="tel">
+                        </div>
+                        <div class="form-group">
+                            <label for="editTelegram">Telegram (без @)</label>
+                            <input type="text" id="editTelegram" placeholder="username" autocomplete="off">
+                        </div>
+                        <div id="updateStatus" class="status"></div>
+                        <button type="submit" class="btn-save">💾 Сохранить изменения</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: Смена пароля (сворачиваемый) -->
+        <div class="dashboard-block collapsible">
+            <div class="block-header" onclick="toggleDashboardBlock(this)">
+                <h3>🔑 Смена пароля</h3>
+                <span class="toggle-icon">▼</span>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <form id="passwordForm">
+                        <div class="form-group">
+                            <label for="currentPassword">Текущий пароль</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="currentPassword" placeholder="Введите текущий пароль" autocomplete="current-password">
+                                <button type="button" class="btn-eye" onclick="togglePassword('currentPassword', this)">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPassword">Новый пароль (минимум 8 символов)</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="newPassword" placeholder="Введите новый пароль" autocomplete="new-password">
+                                <button type="button" class="btn-eye" onclick="togglePassword('newPassword', this)">👁️</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPassword">Повторите новый пароль</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="confirmPassword" placeholder="Повторите новый пароль" autocomplete="new-password">
+                                <button type="button" class="btn-eye" onclick="togglePassword('confirmPassword', this)">👁️</button>
+                            </div>
+                        </div>
+                        <div id="passwordStatus" class="status"></div>
+                        <button type="submit" class="btn-save">🔒 Сменить пароль</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: Опасная зона (статичный) -->
+        <div class="dashboard-block danger-zone static-block">
+            <div class="block-header">
+                <h3>⚠️ Опасная зона</h3>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <p class="danger-text">Удаление аккаунта необратимо. Все ваши данные и товары будут удалены навсегда.</p>
+                    <button id="deleteAccountBtn" class="btn-delete">🗑️ Удалить мой аккаунт</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно подтверждения удаления -->
+        <div id="deleteModal" class="modal hidden">
+            <div class="modal-content">
+                <h3>Подтверждение удаления</h3>
+                <form id="deleteForm" onsubmit="return false;">
+                    <p>Введите ваш пароль для подтверждения:</p>
+                    <input type="password" id="deletePassword" placeholder="Ваш пароль" autocomplete="current-password">
+                    <div id="deleteStatus" class="status"></div>
+                    <div class="modal-actions">
+                        <button type="button" id="confirmDeleteBtn" class="btn-delete">Да, удалить</button>
+                        <button type="button" id="cancelDeleteBtn" class="btn-cancel">Отмена</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
-</div>
-	
-	    <!-- Загрузка прайс-листа -->		
-    <section class="card">
-      <h2>📦 Мой прайс-лист (компоненты)</h2>
-      <p class="hint">Загрузите Excel-файл (.xlsx, .xls) с колонками: Название, Категория, Количество, Цена, Состояние, Описание.<br>Старые товары будут заменены новыми.</p>
-      
-      <div class="drop-zone" id="dropZone">
-        <p>📁 Перетащите файл сюда или нажмите для выбора</p>
-        <input type="file" id="fileInput" accept=".xlsx, .xls" hidden>
-      </div>
-      
-      <div id="previewSection" class="hidden">
-        <h4>Найдено товаров: <span id="itemsCount">0</span></h4>
-        <button id="uploadBtn" class="btn-upload">✅ Загрузить на сервер</button>
-      </div>
-      
-      <div id="uploadStatus" class="status"></div>
 
-      <!-- Кнопка удаления всех компонентов -->
-      <div class="danger-subzone">
-        <button id="deleteComponentsBtn" class="btn-delete-small">🗑️ Удалить все мои компоненты</button>
-        <div id="deleteComponentsStatus" class="status"></div>
-      </div>
+    <footer class="site-footer">
+        <p>🔌 <strong>Электроника Волгодонска</strong></p>
+        <p>Закрытое сообщество ремонтников и радиолюбителей</p>
+        <p>📋 <strong>Информация по проекту.</strong><br>
+        Обязательно прочти правила. Важно!!! Плохая идея общаться здесь с родственниками, делиться секретной информацией. Здесь нет полной конфиденциальности. Вся переписка хранится в базе по закону Яровой 6 месяцев, и её видит администрация проекта.</p>
+        <p class="footer-links">
+            <a href="/volgodonsk/">Главная</a> |
+            <a href="/volgodonsk/club.html">Клуб</a> |
+            <a href="/volgodonsk/dashboard.html">Кабинет</a>
+        </p>
+        <p>© 2026</p>
+    </footer>
 
-      <!-- Кнопка просмотра компонентов -->
-      <div class="view-subzone">
-        <button id="viewComponentsBtn" class="btn-view">👁️ Посмотреть мои компоненты в базе</button>
-      </div>
-
-            <!-- Блок отображения компонентов -->
-      <div id="componentsListBlock" class="hidden">
-        <div class="components-header">
-          <h3>Мои компоненты (<span id="componentsCount">0</span>)</h3>
-          <button id="closeComponentsBtn" class="btn-close">✕ Закрыть</button>
-        </div>
-        
-        <!-- Поиск и кнопка сохранения -->
-        <div id="componentsControls" class="components-controls hidden">
-          <input type="text" id="componentSearch" class="search-input" placeholder="🔍 Поиск по наименованию...">
-          <button id="saveComponentsBtn" class="btn-save-changes" disabled>💾 Сохранить изменения</button>
-        </div>
-
-        <div id="componentsList" class="components-list"></div>
-        <div id="saveStatus" class="status"></div>
-      </div>
-    </section>
-
-    <!-- Редактирование контактов -->
-    <section class="card">
-      <h2>✏️ Редактировать контакты</h2>
-      <form id="updateForm">
-        <div class="form-group">
-          <label>Email</label>
-          <input type="email" id="editEmail" placeholder="example@mail.ru">
-        </div>
-        <div class="form-group">
-          <label>Телефон</label>
-          <input type="text" id="editPhone" placeholder="+7 (900) 123-45-67">
-        </div>
-        <div class="form-group">
-          <label>Telegram (без @)</label>
-          <input type="text" id="editTelegram" placeholder="username">
-        </div>
-        <button type="submit" class="btn-save">💾 Сохранить изменения</button>
-        <div id="updateStatus" class="status"></div>
-      </form>
-    </section>
-
-    <!-- Смена пароля -->
-    <section class="card">
-      <h2>🔑 Смена пароля</h2>
-      <form id="passwordForm">
-        <div class="form-group">
-          <label>Текущий пароль</label>
-          <div class="password-wrapper">
-            <input type="password" id="currentPassword" required>
-            <button type="button" class="btn-eye" onclick="togglePassword('currentPassword', this)">👁️</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Новый пароль (минимум 6 символов)</label>
-          <div class="password-wrapper">
-            <input type="password" id="newPassword" required minlength="6">
-            <button type="button" class="btn-eye" onclick="togglePassword('newPassword', this)">👁️</button>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Повторите новый пароль</label>
-          <div class="password-wrapper">
-            <input type="password" id="confirmPassword" required minlength="6">
-            <button type="button" class="btn-eye" onclick="togglePassword('confirmPassword', this)">👁️</button>
-          </div>
-        </div>
-        <button type="submit" class="btn-save">🔒 Сменить пароль</button>
-        <div id="passwordStatus" class="status"></div>
-      </form>
-    </section>
-
-
-
-    <!-- Удаление аккаунта -->
-    <section class="card danger-zone">
-      <h2>⚠️ Опасная зона</h2>
-      <p class="danger-text">Удаление аккаунта необратимо. Все ваши данные и товары будут удалены навсегда.</p>
-      <button id="deleteAccountBtn" class="btn-delete">🗑️ Удалить мой аккаунт</button>
-      
-      <div id="deleteModal" class="modal hidden">
-        <div class="modal-content">
-          <h3>Подтверждение удаления</h3>
-          <p>Введите ваш пароль для подтверждения:</p>
-          <input type="password" id="deletePassword" placeholder="Ваш пароль">
-          <div class="modal-actions">
-            <button id="confirmDeleteBtn" class="btn-delete">Да, удалить</button>
-            <button id="cancelDeleteBtn" class="btn-cancel">Отмена</button>
-          </div>
-          <div id="deleteStatus" class="status"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-  </main>
-
-  <!-- Футер -->
-<script src="/volgodonsk/js/footer-loader.js"></script>
-
-  <script src="/volgodonsk/js/dashboard.js?v=5"></script>
-  
-<script>
-    // Раскрытие/сворачивание блока
-    function toggleDashboardBlock(id) {
-        document.getElementById(id).classList.toggle('expanded');
-    }
-
-    // Загрузка данных из БД
-    async function loadInterests() {
-        try {
-            const response = await fetch('/api/volgodonsk/user/interests', {
-                method: 'GET',
-                credentials: 'include'
-            });
-            if (!response.ok) return;
-            const result = await response.json();
-            if (result.success) {
-                const i = document.getElementById('interests-input');
-                const s = document.getElementById('suggestions-input');
-                if (i) i.value = result.data.interests || '';
-                if (s) s.value = result.data.suggestions || '';
-            }
-        } catch (e) { console.error('Load interests:', e); }
-    }
-
-    // Сохранение в БД
-    async function saveInterests() {
-        const btn = document.getElementById('save-interests-btn');
-        const status = document.getElementById('interests-status');
-        const i = document.getElementById('interests-input');
-        const s = document.getElementById('suggestions-input');
-        if (!btn || !i || !s) return;
-
-        btn.disabled = true;
-        btn.textContent = '⏳ Сохранение...';
-        status.className = 'interests-status';
-        status.style.display = 'none';
-
-        try {
-            const response = await fetch('/api/volgodonsk/user/interests', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ interests: i.value, suggestions: s.value })
-            });
-            const result = await response.json();
-            if (result.success) {
-                status.className = 'interests-status success';
-                status.textContent = '✅ ' + (result.message || 'Сохранено');
-            } else {
-                status.className = 'interests-status error';
-                status.textContent = '❌ ' + (result.error || 'Ошибка');
-            }
-        } catch (e) {
-            status.className = 'interests-status error';
-            status.textContent = '❌ Ошибка сети';
-        } finally {
-            setTimeout(() => {
-                btn.disabled = false;
-                btn.textContent = '💾 Сохранить изменения';
-            }, 1500);
-            setTimeout(() => {
-                if (status.classList.contains('success')) status.style.display = 'none';
-            }, 4000);
+    <script src="js/dashboard.js"></script>
+    <script>
+        // Раскрытие/сворачивание блоков
+        function toggleDashboardBlock(headerElement) {
+            headerElement.parentElement.classList.toggle('active');
         }
-    }
 
-    document.addEventListener('DOMContentLoaded', loadInterests);
-</script>
-  
+        // Загрузка интересов из БД
+        async function loadInterests() {
+            try {
+                const response = await fetch('/api/volgodonsk/user/interests', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                if (!response.ok) return;
+                const result = await response.json();
+                if (result.success) {
+                    const i = document.getElementById('interests-input');
+                    const s = document.getElementById('suggestions-input');
+                    if (i) i.value = result.data.interests || '';
+                    if (s) s.value = result.data.suggestions || '';
+                }
+            } catch (e) { console.error('Load interests:', e); }
+        }
+
+        // Сохранение интересов в БД
+        async function saveInterests() {
+            const btn = document.getElementById('save-interests-btn');
+            const status = document.getElementById('interests-status');
+            const i = document.getElementById('interests-input');
+            const s = document.getElementById('suggestions-input');
+            if (!btn || !i || !s) return;
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Сохранение...';
+            status.className = 'interests-status';
+            status.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/volgodonsk/user/interests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ interests: i.value, suggestions: s.value })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    status.className = 'interests-status success';
+                    status.textContent = result.message || 'Сохранено';
+                } else {
+                    status.className = 'interests-status error';
+                    status.textContent = '❌ ' + (result.error || 'Ошибка');
+                }
+            } catch (e) {
+                status.className = 'interests-status error';
+                status.textContent = '❌ Ошибка сети';
+            } finally {
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = '💾 Сохранить изменения';
+                }, 1500);
+                setTimeout(() => {
+                    if (status.classList.contains('success')) status.style.display = 'none';
+                }, 4000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadInterests);
+    </script>
 </body>
 </html>

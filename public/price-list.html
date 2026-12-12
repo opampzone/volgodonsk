@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои компоненты — Электроника Волгодонска</title>
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+    <header>
+        <h1>📦 Мои компоненты</h1>
+        <div class="header-actions">
+            <a href="dashboard.html" class="btn-club">← Назад в кабинет</a>
+            <a href="/volgodonsk/club.html" class="btn-club">🔍 Клуб</a>
+            <button id="logoutBtn" class="btn-logout">🚪 Выйти</button>
+        </div>
+    </header>
+
+    <div id="priceListContent">
+        <!-- БЛОК: Управление и поиск -->
+        <div class="dashboard-block static-block">
+            <div class="block-header">
+                <h3>🔍 Поиск и фильтрация</h3>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <div class="components-controls">
+                        <input type="text" id="componentSearch" class="search-input" placeholder="Поиск по названию...">
+                        <select id="categoryFilter" class="search-input" style="max-width: 200px;">
+                            <option value="">Все категории</option>
+                        </select>
+                        <button id="copyBtn" class="btn-save-changes" style="background: #2196f3;">📋 Копировать как текст</button>
+                        <button id="exportBtn" class="btn-save-changes" style="background: #ff9800;">📥 Экспорт CSV</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК: Список компонентов -->
+        <div class="dashboard-block static-block">
+            <div class="block-header">
+                <h3>📋 Компоненты (<span id="componentsCount">0</span>)</h3>
+            </div>
+            <div class="block-content">
+                <div class="block-content-inner">
+                    <div id="componentsList" class="components-list">
+                        <div class="empty-message">⏳ Загрузка...</div>
+                    </div>
+                    <div id="saveStatus" class="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/price-list.js"></script>
+</body>
+</html>

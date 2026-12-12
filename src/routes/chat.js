@@ -58,8 +58,8 @@ module.exports = function (app, io) {
       res.status(500).json({ success: false, error: 'Ошибка' });
     }
   });
-
-  app.get('/api/volgodonsk/chat/info', async (req, res) => {
+  
+ app.get('/api/volgodonsk/chat/info', async (req, res) => {
     try {
       const chatType = req.query.type === 'private' ? 'private' : 'general';
       const { rows } = await pool.query(
@@ -232,14 +232,36 @@ module.exports = function (app, io) {
     }
   });
 
-  app.get('/api/volgodonsk/user/note', authRequired, async (req, res) => {
+app.get('/api/volgodonsk/user/note', authRequired, async (req, res) => {
     try {
-      const { rows } = await pool.query('SELECT admin_note FROM users WHERE id = $1', [req.user.id]);
-      res.json({ success: true, note: rows.length ? (rows[0].admin_note || '') : '' });
+        const { rows } = await pool.query(
+            'SELECT admin_note FROM users WHERE id = $1',
+            [req.user.id]
+        );
+        res.json({ success: true, note: rows[0]?.admin_note || '' });
     } catch (e) {
-      res.status(500).json({ success: false, error: 'Ошибка' });
+        // Fallback: если колонки нет или запрос упал — возвращаем пустую заметку
+        console.warn('admin_note endpoint error:', e.message);
+        res.json({ success: true, note: '' });
     }
-  });
+});
+
+  // Получить пользователя по ID (для автооткрытия чата)
+app.get('/api/volgodonsk/user/:id', authRequired, async (req, res) => {
+    try {
+        const { rows } = await pool.query(
+            'SELECT id, full_name, login FROM users WHERE id = $1 AND is_banned = false',
+            [req.params.id]
+        );
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Пользователь не найден' });
+        }
+        res.json({ success: true, user: rows[0] });
+    } catch (e) {
+        console.error('user by id:', e);
+        res.status(500).json({ success: false, error: 'Ошибка сервера' });
+    }
+});
 
   app.get('/api/volgodonsk/chat/unread-counts', authRequired, async (req, res) => {
     try {

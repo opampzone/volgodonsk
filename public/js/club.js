@@ -1,15 +1,32 @@
 // public/js/club.js
 import { apiFetch } from '../chat_js/auth.js';
 
-// 1. Проверка авторизации
+// ===== Утилиты =====
+function escapeHtml(text) {
+    if (text === null || text === undefined) return '';
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// ===== 1. Проверка авторизации =====
 const userStr = localStorage.getItem('volg_user');
 if (!userStr) {
     window.location.href = '/volgodonsk/login.html';
     throw new Error('no auth');
 }
-const user = JSON.parse(userStr);
+let user;
+try { user = JSON.parse(userStr); }
+catch (e) {
+    localStorage.removeItem('volg_user');
+    window.location.href = '/volgodonsk/login.html';
+    throw new Error('bad user data');
+}
 
-// 2. Выход
+// ===== 2. Выход =====
 const logoutBtn = document.getElementById('logoutBtn');
 if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
@@ -20,99 +37,96 @@ if (logoutBtn) {
     });
 }
 
-// 3. Поиск компонентов
+// ===== 3. Поиск компонентов (в новой вкладке) =====
 const searchName = document.getElementById('searchName');
 const searchCategory = document.getElementById('searchCategory');
 const searchBtn = document.getElementById('searchBtn');
-const resultsContainer = document.getElementById('resultsContainer');
 
-function escapeHtml(text) {
-    if (text === null || text === undefined) return '';
-    return String(text).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-}
-
-async function loadComponents() {
-    resultsContainer.innerHTML = '<div class="loading">Загрузка компонентов...</div>';
-
+function openSearchInNewTab() {
     const nameQuery = searchName.value.trim();
     const categoryQuery = searchCategory.value;
-
     const params = new URLSearchParams();
     if (nameQuery) params.set('name', nameQuery);
     if (categoryQuery) params.set('category', categoryQuery);
     const query = params.toString();
+    window.open(`/volgodonsk/search-results.html${query ? '?' + query : ''}`, '_blank');
+}
 
+searchBtn.addEventListener('click', openSearchInNewTab);
+searchName.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') openSearchInNewTab();
+});
+
+// ===== Загрузка участников клуба =====
+const membersContainer = document.getElementById('membersContainer');
+
+async function loadMembers() {
+    if (!membersContainer) return;
+    membersContainer.innerHTML = '<div class="loading">Загрузка участников...</div>';
     try {
-        const res = await apiFetch(`/components/search${query ? '?' + query : ''}`);
+        const res = await apiFetch('/club/members');
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Ошибка сервера');
-        renderComponents(data.items);
+        renderMembers(data.members);
     } catch (err) {
-        resultsContainer.innerHTML = `<div class="empty-state">❌ Ошибка загрузки: ${escapeHtml(err.message)}</div>`;
+        membersContainer.innerHTML = `<div class="empty-state">❌ Ошибка загрузки: ${escapeHtml(err.message)}</div>`;
     }
 }
 
-function renderComponents(items) {
-    if (!items || items.length === 0) {
-        resultsContainer.innerHTML = '<div class="empty-state">📭 Компоненты не найдены. Попробуйте изменить запрос.</div>';
+function renderMembers(members) {
+    if (!membersContainer) return;
+    if (!members || members.length === 0) {
+        membersContainer.innerHTML = '<div class="empty-state">👥 Пока нет участников</div>';
         return;
     }
 
-    resultsContainer.innerHTML = items.map(item => {
-        const contactRaw = String(item.contact || '');
+    const roleNames = {
+        'professional': 'Профессионал',
+        'repairman': 'Ремонтник',
+        'hobby': 'Хобби',
+        'seller': 'Продавец'
+    };
 
-        // Telegram: @username
-        let telegramLink = '';
-        const tgMatch = contactRaw.match(/^@([a-zA-Z0-9_]{4,32})$/);
-        if (tgMatch) {
-            const tgUser = encodeURIComponent(tgMatch[1]);
-            telegramLink = `<a href="https://t.me/${tgUser}" class="contact-link" target="_blank" rel="noopener noreferrer">Telegram</a>`;
-        }
+    // Исключаем текущего пользователя
+    const filtered = members.filter(m => String(m.id) !== String(user.id));
 
-        // Телефон: +7... или 8...
-        let phoneHtml = escapeHtml(contactRaw);
-        if (/^\+?\d[\d\s\-()]{5,}$/.test(contactRaw)) {
-            const digits = contactRaw.replace(/\D/g, '');
-            phoneHtml = `<a href="tel:${encodeURIComponent(digits)}" class="contact-link">${escapeHtml(contactRaw)}</a>`;
-        }
+    if (filtered.length === 0) {
+        membersContainer.innerHTML = '<div class="empty-state">👥 В клубе пока нет других участников</div>';
+        return;
+    }
+
+    membersContainer.innerHTML = filtered.map(member => {
+        const rolesRu = (member.roles || []).map(r => roleNames[r] || r).join(', ') || 'Не указаны';
+        const hasInterests = member.interests && member.interests.trim().length > 0;
+        const hasSuggestions = member.suggestions && member.suggestions.trim().length > 0;
+        const componentsCount = parseInt(member.components_count) || 0;
+        const hasComponents = componentsCount > 0;
 
         return `
-      <div class="item-card">
-        <div class="item-header">
-          <div class="item-name">${escapeHtml(item.name)}</div>
-          <div class="item-category">${escapeHtml(item.category)}</div>
+        <div class="member-card">
+            <div class="member-header">
+                <div class="member-name">${escapeHtml(member.full_name)}</div>
+                <div class="member-roles">${escapeHtml(rolesRu)}</div>
+            </div>
+            <div class="member-location">📍 ${escapeHtml(member.location || 'Город не указан')}</div>
+
+            ${hasInterests || hasSuggestions ? `
+            <details class="member-interests">
+                <summary>💡 Область интересов и предложений</summary>
+                <div class="interests-content">
+                    ${hasInterests ? `<div class="interest-item"><strong>Интересы:</strong> ${escapeHtml(member.interests)}</div>` : ''}
+                    ${hasSuggestions ? `<div class="interest-item"><strong>Предложения:</strong> ${escapeHtml(member.suggestions)}</div>` : ''}
+                </div>
+            </details>
+            ` : '<div class="no-interests">Интересы не указаны</div>'}
+
+            <div class="member-actions">
+                ${hasComponents ? `<a href="/volgodonsk/price-list.html?user=${member.id}" class="btn-action btn-price" target="_blank">📦 Прайс-лист (${componentsCount})</a>` : ''}
+                <a href="/volgodonsk/chat.html?user=${member.id}" class="btn-action btn-chat">💬 Написать</a>
+            </div>
         </div>
-        <div class="item-details">
-          <div class="detail-box">
-            <div class="detail-label">Количество</div>
-            <div class="detail-value">${Number(item.qty) || 0} шт.</div>
-          </div>
-          <div class="detail-box">
-            <div class="detail-label">Цена</div>
-            <div class="detail-value price">${Number(item.price) > 0 ? Number(item.price) + ' ₽' : 'Договорная'}</div>
-          </div>
-          <div class="detail-box">
-            <div class="detail-label">Состояние</div>
-            <div class="detail-value">${escapeHtml(item.condition)}</div>
-          </div>
-        </div>
-        ${item.description ? `<div style="color:#ccc; font-size:14px; margin-bottom:10px;">${escapeHtml(item.description)}</div>` : ''}
-        
-        <div class="seller-info">
-          <div class="seller-name">👤 ${escapeHtml(item.owner_name)} (${escapeHtml(item.city)})</div>
-          <div class="seller-contact">
-            📞 Контакт: ${phoneHtml}
-            ${telegramLink ? `| ${telegramLink}` : ''}
-          </div>
-        </div>
-      </div>
-    `;
+        `;
     }).join('');
 }
 
-searchBtn.addEventListener('click', loadComponents);
-searchName.addEventListener('keypress', (e) => { if (e.key === 'Enter') loadComponents(); });
-
-loadComponents();
+loadMembers();
