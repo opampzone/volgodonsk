@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Запрещённые слова</title>
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/ui.css">
+</head>
+<body>
+    <div class="admin-container">
+        <header class="admin-header">
+            <h1>🚫 Запрещённые слова</h1>
+            <a href="../chat.html" class="back-link">← Вернуться в чат</a>
+        </header>
+
+        <div class="add-word-form">
+            <input type="text" id="new-word" placeholder="Введите слово для блокировки" maxlength="50">
+            <button id="add-btn" class="btn btn-add">Добавить</button>
+        </div>
+
+        <div id="words-list" class="words-list">
+            <div class="loading">Загрузка...</div>
+        </div>
+    </div>
+
+    <script type="module" src="js/banned-words.js"></script>
+</body>
+</html>

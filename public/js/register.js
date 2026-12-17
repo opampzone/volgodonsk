@@ -7,13 +7,19 @@ function togglePassword(inputId, btn) {
   if (input.type === 'password') {
     input.type = 'text';
     btn.textContent = '🙈';
+    btn.setAttribute('aria-label', 'Скрыть пароль');
   } else {
     input.type = 'password';
     btn.textContent = '👁️';
+    btn.setAttribute('aria-label', 'Показать пароль');
   }
 }
-window.togglePassword = togglePassword;
 
+document.querySelectorAll('.btn-eye[data-input]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    togglePassword(btn.dataset.input, btn);
+  });
+});
 // Показывать/скрывать поля ремонтника
 document.getElementById('roleRepairman').addEventListener('change', (e) => {
   const show = e.target.checked;

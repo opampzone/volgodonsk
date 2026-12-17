@@ -46,11 +46,20 @@ function togglePassword(inputId, btn) {
   if (input.type === 'password') {
     input.type = 'text';
     btn.textContent = '🙈';
+    btn.setAttribute('aria-label', 'Скрыть пароль');
   } else {
     input.type = 'password';
     btn.textContent = '👁️';
+    btn.setAttribute('aria-label', 'Показать пароль');
   }
 }
+
+// Привязываем обработчики через addEventListener (CSP-friendly, без onclick)
+document.querySelectorAll('.btn-eye[data-input]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    togglePassword(btn.dataset.input, btn);
+  });
+});
 window.togglePassword = togglePassword;
 
 // === ВОССТАНОВЛЕНИЕ ПАРОЛЯ ===

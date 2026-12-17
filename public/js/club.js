@@ -128,5 +128,40 @@ function renderMembers(members) {
         `;
     }).join('');
 }
+// ===== QR-код для смартфона =====
+const qrBtn = document.getElementById('qrBtn');
+const qrModal = document.getElementById('qrModal');
+const qrClose = document.getElementById('qrClose');
+const qrCodeContainer = document.getElementById('qrCode');
+let qrGenerated = false;
 
+if (qrBtn && qrModal) {
+    qrBtn.addEventListener('click', () => {
+        qrModal.classList.remove('hidden');
+        // Генерируем QR только при первом открытии
+        if (!qrGenerated && qrCodeContainer) {
+            qrCodeContainer.innerHTML = '';
+            new QRCode(qrCodeContainer, {
+                text: 'https://elplus7.ru/volgodonsk/club.html',
+                width: 220,
+                height: 220,
+                colorDark: '#ffffff',
+                colorLight: '#1e1e24',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            qrGenerated = true;
+        }
+    });
+}
+
+if (qrClose && qrModal) {
+    qrClose.addEventListener('click', () => qrModal.classList.add('hidden'));
+}
+
+// Закрытие по клику вне модалки
+if (qrModal) {
+    qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) qrModal.classList.add('hidden');
+    });
+}
 loadMembers();

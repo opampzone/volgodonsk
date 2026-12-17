@@ -9,7 +9,7 @@ export function appendMessage(msg, isMyMessage, isAdmin) {
     if (!isMyMessage) {
         html += `<div class="message-author">${escapeHtml(msg.full_name || msg.login || 'Аноним')}</div>`;
     }
-    
+
     if (isDeletedByAdmin) {
         html += `<div class="message-text admin-deleted-text">🚫 Удалено по обращению</div>`;
     } else {
@@ -17,12 +17,12 @@ export function appendMessage(msg, isMyMessage, isAdmin) {
             html += `<div class="message-text">${escapeHtml(msg.text)}</div>`;
         }
         if (msg.image_url) {
-            html += `<img src="${msg.image_url}" alt="Изображение" loading="lazy" onclick="window.open(this.src)">`;
+            html += `<img src="${escapeHtml(msg.image_url)}" alt="Изображение" loading="lazy" class="chat-image-zoom">`;
         }
     }
-    
+
     html += `<div class="message-meta">${formatTime(msg.created_at)}</div>`;
-    
+
     // Кнопки действий
     let actionButtons = '';
     if (!isDeletedByAdmin) {
@@ -33,7 +33,7 @@ export function appendMessage(msg, isMyMessage, isAdmin) {
             actionButtons += `<button class="report-btn" data-id="${msg.id}" data-user="${msg.user_id}" title="Пожаловаться">⚠️</button>`;
         }
     }
-    
+
     if (actionButtons) {
         html += `<div class="message-actions">${actionButtons}</div>`;
     }
@@ -79,5 +79,20 @@ export function markMessageAsAdminDeleted(messageId) {
     }
 }
 
-function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
-function formatTime(s) { return new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
+// Клик по картинке — открыть в новой вкладке (CSP-friendly, без inline onclick)
+document.addEventListener('click', (e) => {
+    const img = e.target.closest('img.chat-image-zoom');
+    if (img) {
+        window.open(img.src, '_blank', 'noopener');
+    }
+});
+
+function escapeHtml(t) {
+    return String(t ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+}
+
+function formatTime(s) {
+    return new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}

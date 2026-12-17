@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Подозрительная активность</title>
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/ui.css">
+</head>
+<body>
+    <div class="admin-container">
+        <header class="admin-header">
+            <h1>⚠️ Подозрительная активность</h1>
+            <a href="reports.html" class="back-link">← К жалобам</a>
+        </header>
+
+        <p style="color:#666;margin-bottom:20px;">Пользователи с превышением порога сообщений за интервал.</p>
+
+        <div id="suspicious-list" class="users-list">
+            <div class="loading">Загрузка...</div>
+        </div>
+    </div>
+
+    <script type="module" src="js/suspicious.js"></script>
+</body>
+</html>

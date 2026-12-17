@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Обслуживание БД</title>
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/ui.css">
+</head>
+<body>
+    <div class="admin-container">
+        <header class="admin-header">
+            <h1>🛠️ Обслуживание базы данных</h1>
+            <a href="reports.html" class="back-link">← К жалобам</a>
+        </header>
+
+        <div class="stats-section">
+            <h2>📊 Статистика системы</h2>
+            <div id="stats-container" class="stats-grid">
+                <div class="loading">Загрузка статистики...</div>
+            </div>
+        </div>
+
+        <div class="cleanup-section">
+            <h2>🧹 Операции очистки</h2>
+
+            <div class="cleanup-card">
+                <h3>🖼️ Удалить осиротевшие файлы картинок</h3>
+                <p>Находит файлы, которые не используются ни в одном активном сообщении, и удаляет их.</p>
+                <button class="btn btn-cleanup" id="btn-orphaned">Запустить</button>
+                <div id="orphaned-result" class="result"></div>
+            </div>
+
+            <div class="cleanup-card">
+                <h3>🗑️ Удалить "мягко удалённые" сообщения</h3>
+                <p>Физически удаляет из базы сообщения с is_deleted = true.</p>
+                <button class="btn btn-cleanup" id="btn-soft-deleted">Запустить</button>
+                <div id="soft-deleted-result" class="result"></div>
+            </div>
+
+            <div class="cleanup-card">
+                <h3>📅 Удалить сообщения старше X дней</h3>
+                <p>Безвозвратно удаляет сообщения и жалобы старше указанного числа дней.</p>
+                <div class="input-group">
+                    <input type="number" id="days-input" placeholder="Например: 180" min="1" max="10000">
+                    <button class="btn btn-cleanup" id="btn-old-messages">Удалить</button>
+                </div>
+                <div id="old-messages-result" class="result"></div>
+            </div>
+
+            <div class="cleanup-card">
+                <h3>⚙️ Оптимизация БД (VACUUM)</h3>
+                <p>VACUUM ANALYZE освобождает место после массовых удалений.</p>
+                <button class="btn btn-cleanup" id="btn-vacuum">Запустить</button>
+                <div id="vacuum-result" class="result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/cleanup.js"></script>
+</body>
+</html>

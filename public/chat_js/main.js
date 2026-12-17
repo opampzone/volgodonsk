@@ -107,7 +107,7 @@ if (user.is_admin) {
     if (adminBtn) {
         adminBtn.style.display = 'flex';
         adminBtn.addEventListener('click', () => {
-            window.location.href = '/volgodonsk/admin/index.html';
+            window.location.href = '/volgodonsk/admin-v2/index.html';
         });
     }
 }

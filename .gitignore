@@ -8,3 +8,4 @@ uploads/
 nul
 update_docs.sh
 .env
+help_update_docs_ARCHITECTURE.md

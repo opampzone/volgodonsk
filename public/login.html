@@ -5,11 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Вход — Электроника Волгодонска</title>
   <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/volgodonsk/css/login.css">
+  
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔌</text></svg>">
   <link rel="manifest" href="/volgodonsk/manifest.json">
-  <meta name="theme-color" content="#4caf50">
-  <link rel="stylesheet" href="/volgodonsk/css/login.css">
-</head>
+<meta name="theme-color" content="#4caf50">
+<meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Электроника">
+<link rel="apple-touch-icon" href="/volgodonsk/icons/icon-192.png">
+
+  </head>
 <body>
   <div class="login-container">
     <div class="logo">🔌</div>
@@ -24,8 +31,8 @@
       <div class="form-group">
         <label>Пароль</label>
         <div class="password-wrapper">
-          <input type="text" id="password" required autocomplete="current-password">
-          <button type="button" class="btn-eye" onclick="togglePassword('password', this)">🙈</button>
+          <input type="password" id="password" required autocomplete="current-password">
+<button type="button" class="btn-eye" data-input="password" aria-label="Показать пароль">🙈</button>
         </div>
       </div>
       <button type="submit" class="btn" id="loginBtn">🔑 Войти</button>
@@ -63,11 +70,11 @@
         <form id="resetForm">
           <div class="form-group">
             <label>Временный пароль</label>
-            <input type="text" id="tempPassword" required placeholder="Введите код из письма">
-          </div>
+            <input type="password" id="tempPassword" required placeholder="Введите код из письма">
+</div>
           <div class="form-group">
-            <label>Новый пароль (минимум 6 символов)</label>
-            <input type="text" id="newPassword" required minlength="6">
+            <label>Новый пароль (минимум 8 символов)</label>
+            <input type="password" id="newPassword" required minlength="8">
           </div>
           <button type="submit" class="btn" id="resetBtn">✅ Установить новый пароль</button>
           <div id="resetMessage" class="status"></div>
@@ -81,5 +88,6 @@
     </div>
    </div> 
   <script src="/volgodonsk/js/login.js"></script>
+<script src="/volgodonsk/js/sw-register.js"></script>
 </body>
 </html>

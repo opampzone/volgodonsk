@@ -28,18 +28,99 @@ function escapeHtml(text) {
     .replace(/'/g, '&#039;');
 }
 
-// Глобальная функция для показа/скрытия пароля
-window.togglePassword = function (inputId, btn) {
+// Показать/скрыть пароль
+function togglePassword(inputId, btn) {
   const input = document.getElementById(inputId);
   if (!input) return;
   if (input.type === 'password') {
     input.type = 'text';
     btn.textContent = '🙈';
+    btn.setAttribute('aria-label', 'Скрыть пароль');
   } else {
     input.type = 'password';
     btn.textContent = '👁️';
+    btn.setAttribute('aria-label', 'Показать пароль');
   }
-};
+}
+
+// Привязка кнопок-глаз (без onclick в HTML)
+document.querySelectorAll('.btn-eye[data-input]').forEach((btn) => {
+  btn.addEventListener('click', () => togglePassword(btn.dataset.input, btn));
+});
+
+// Раскрытие/сворачивание блоков
+function toggleDashboardBlock(headerElement) {
+  headerElement.parentElement.classList.toggle('active');
+}
+
+document.querySelectorAll('[data-toggle-block]').forEach((el) => {
+  el.addEventListener('click', () => toggleDashboardBlock(el));
+});
+
+// Загрузка интересов из БД
+async function loadInterests() {
+  try {
+    const response = await fetch('/api/volgodonsk/user/interests', {
+      method: 'GET',
+      credentials: 'include'
+    });
+    if (!response.ok) return;
+    const result = await response.json();
+    if (result.success) {
+      const i = document.getElementById('interests-input');
+      const s = document.getElementById('suggestions-input');
+      if (i) i.value = result.interests || '';
+      if (s) s.value = result.suggestions || '';
+    }
+  } catch (e) { console.error('Load interests:', e); }
+}
+
+// Сохранение интересов в БД
+async function saveInterests() {
+  const btn = document.getElementById('save-interests-btn');
+  const status = document.getElementById('interests-status');
+  const i = document.getElementById('interests-input');
+  const s = document.getElementById('suggestions-input');
+  if (!btn || !i || !s) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Сохранение...';
+  status.className = 'interests-status';
+  status.style.display = 'none';
+
+  try {
+    const response = await fetch('/api/volgodonsk/user/interests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ interests: i.value, suggestions: s.value })
+    });
+    const result = await response.json();
+    if (result.success) {
+      status.className = 'interests-status success';
+      status.textContent = result.message || 'Сохранено';
+    } else {
+      status.className = 'interests-status error';
+      status.textContent = '❌ ' + (result.error || 'Ошибка');
+    }
+  } catch (e) {
+    status.className = 'interests-status error';
+    status.textContent = '❌ Ошибка сети';
+  } finally {
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = '💾 Сохранить изменения';
+    }, 1500);
+    setTimeout(() => {
+      if (status.classList.contains('success')) status.style.display = 'none';
+    }, 4000);
+  }
+}
+
+const saveInterestsBtn = document.getElementById('save-interests-btn');
+if (saveInterestsBtn) {
+  saveInterestsBtn.addEventListener('click', saveInterests);
+}
 
 // ===== Инициализация =====
 document.addEventListener('DOMContentLoaded', () => {
@@ -194,6 +275,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 8. Удаление аккаунта
   initDeleteAccount();
+
+  // 9. Загрузка интересов
+  loadInterests();
 });
 
 // ===== 7. Загрузка Excel =====
@@ -374,10 +458,16 @@ function initDeleteAll() {
 function initDeleteAccount() {
   const deleteAccountBtn = document.getElementById('deleteAccountBtn');
   const deleteModal = document.getElementById('deleteModal');
+  const deleteForm = document.getElementById('deleteForm');
   const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
   const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
   const deletePassword = document.getElementById('deletePassword');
   const deleteStatus = document.getElementById('deleteStatus');
+
+  // Защита от случайного submit формы по Enter в поле пароля
+  if (deleteForm) {
+    deleteForm.addEventListener('submit', (e) => e.preventDefault());
+  }
 
   if (deleteAccountBtn && deleteModal) {
     deleteAccountBtn.addEventListener('click', () => deleteModal.classList.remove('hidden'));

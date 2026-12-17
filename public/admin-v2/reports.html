@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Жалобы</title>
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/ui.css">
+</head>
+<body>
+    <div class="admin-container">
+        <header class="admin-header">
+            <h1>🛡️ Жалобы пользователей</h1>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="cleanup.html" class="back-link" style="background:#3390ec;color:white;padding:8px 14px;border-radius:6px;text-decoration:none;">🛠️ Обслуживание БД</a>
+                <a href="users.html" class="back-link" style="background:#3390ec;color:white;padding:8px 14px;border-radius:6px;text-decoration:none;">👥 Пользователи</a>
+                <a href="../chat.html" class="back-link">← В чат</a>
+            </div>
+        </header>
+
+        <div id="reports-list" class="reports-list">
+            <div class="loading">Загрузка жалоб...</div>
+        </div>
+    </div>
+
+    <script type="module" src="js/reports.js"></script>
+</body>
+</html>

@@ -5,14 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Клуб — Электроника Волгодонска</title>
     <link rel="stylesheet" href="css/club.css">
+	
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔌</text></svg>">
+  <link rel="manifest" href="/volgodonsk/manifest.json">
+<meta name="theme-color" content="#4caf50">
+<meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Электроника">
+<link rel="apple-touch-icon" href="/volgodonsk/icons/icon-192.png">	
+	
 </head>
 <body>
     <header>
         <h1>🔒 Закрытый клуб</h1>
         <div class="header-actions">
-            <a href="/volgodonsk/dashboard.html" class="btn-club">👤 Профиль</a>
-            <button id="logoutBtn" class="btn-logout">🚪 Выйти</button>
-        </div>
+    <a href="/volgodonsk/dashboard.html" class="btn-club">👤 Профиль</a>
+    <button id="qrBtn" class="btn-club" style="background:#2196f3;">📱 QR</button>
+    <button id="logoutBtn" class="btn-logout">🚪 Выйти</button>
+</div>
     </header>
 
     <!-- Поиск компонентов -->
@@ -42,7 +53,20 @@
             <div class="loading">Загрузка участников...</div>
         </div>
     </div>
+<!-- Модалка QR-кода -->
+<div id="qrModal" class="modal hidden">
+    <div class="modal-content">
+        <h3>📱 Открыть клуб на смартфоне</h3>
+        <p class="qr-hint">Наведите камеру телефона на QR-код</p>
+        <div id="qrCode"></div>
+        <p class="qr-url">https://elplus7.ru/volgodonsk/club.html</p>
+        <button id="qrClose" class="btn-close-qr">Закрыть</button>
+    </div>
+</div>
 
+<script src="js/qrcode.min.js"></script>
     <script type="module" src="js/club.js"></script>
+	<script src="/volgodonsk/js/footer-loader.js"></script>
+<script src="/volgodonsk/js/sw-register.js"></script>
 </body>
 </html>

@@ -196,3 +196,46 @@ header p { color: #888; font-size: 14px; }
 
 .empty-state { text-align: center; padding: 40px 20px; color: #888; }
 .loading { text-align: center; padding: 40px; color: #4caf50; }
+
+/* QR-контейнер: белая карточка 200×200, QR 180×180 внутри */
+.qr-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.qr-link {
+  display: inline-block;
+  line-height: 0;
+}
+
+.qr-box {
+  width: 200px;
+  height: 200px;
+  padding: 10px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* qrcode.min.js создаёт и canvas, и img — скрытый управляется inline display:none,
+   поэтому display здесь НЕ ставим с !important, иначе покажутся оба сразу */
+.qr-box > canvas,
+.qr-box > img {
+  width: 180px !important;
+  height: 180px !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  background: #ffffff !important;
+  mix-blend-mode: normal !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  vertical-align: middle;
+}

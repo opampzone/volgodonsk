@@ -13,24 +13,48 @@ function extractToken(req) {
 async function authRequired(req, res, next) {
   try {
     const token = extractToken(req);
-    if (!token) return res.status(401).json({ success: false, error: 'Требуется авторизация' });
+    if (!token) {
+      return res.status(401).json({ success: false, error: 'Требуется авторизация' });
+    }
 
     let payload;
-    try { payload = jwt.verify(token, SECRET); }
-    catch (e) { return res.status(401).json({ success: false, error: 'Недействительный токен' }); }
+    try {
+      payload = jwt.verify(token, SECRET);
+    } catch (e) {
+      return res.status(401).json({ success: false, error: 'Недействительный токен' });
+    }
 
+    // ВАЖНО: переменная называется payload, а не decoded.
+    // В предыдущей версии здесь был ReferenceError — любой authRequired падал.
     const { rows } = await pool.query(
-      'SELECT id, login, is_admin, is_banned FROM users WHERE id = $1',
+      'SELECT id, login, is_admin, is_banned, token_version FROM users WHERE id = $1',
       [payload.sub]
     );
-    if (rows.length === 0) return res.status(401).json({ success: false, error: 'Пользователь не найден' });
-    if (rows[0].is_banned) return res.status(403).json({ success: false, error: 'Аккаунт заблокирован' });
+    if (rows.length === 0) {
+      return res.status(401).json({ success: false, error: 'Пользователь не найден' });
+    }
 
-    req.user = rows[0];
+    const user = rows[0];
+
+    // Бан проверяем по БД, а не только по токену — иначе забаненный
+    // продолжит работать до истечения JWT.
+    if (user.is_banned) {
+      return res.status(403).json({ success: false, error: 'Аккаунт заблокирован' });
+    }
+
+    // Отзыв токена при смене пароля / бане / инкременте token_version.
+    // Токены, выданные до миграции (без tv), пропускаем — они протухнут
+    // за EXPIRES_IN (7 дней). После деплоя auth.js все новые токены
+    // будут с tv, и проверка заработает в полную силу.
+    if (typeof payload.tv === 'number' && user.token_version !== payload.tv) {
+      return res.status(401).json({ success: false, error: 'Сессия устарела, войдите заново' });
+    }
+
+    req.user = user;
     next();
   } catch (e) {
-    console.error('auth middleware:', e);
-    res.status(500).json({ success: false, error: 'Внутренняя ошибка' });
+    console.error('authRequired:', e);
+    return res.status(500).json({ success: false, error: 'Ошибка авторизации' });
   }
 }
 

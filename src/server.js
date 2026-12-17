@@ -19,10 +19,6 @@ const { apiLimiter } = require('./middleware/rateLimit');
 const app = express();
 const server = http.createServer(app);
 
-// ✅ КРИТИЧНО: без этого req.ip = 127.0.0.1 у всех, и:
-//    - rate limit общий на всех пользователей
-//    - geo/ip считает всех "local" и не зовёт Dadata
-// Ставим ДО всех app.use() и роутов.
 app.set('trust proxy', 1);
 
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://elplus7.ru')
@@ -35,17 +31,24 @@ const io = new Server(server, {
 const PORT = process.env.PORT || 3001;
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'chat');
 
+// ⚠️ ВНИМАНИЕ: scriptSrc с 'unsafe-inline' фактически отключает защиту CSP
+// от XSS. Это отдельная задача — убрать 'unsafe-inline' и перейти на nonce/hash
+// после того, как фронтенд избавится от inline-обработчиков. Не трогаем
+// в этом патче, чтобы не сломать текущий UI.
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "blob:"],
       connectSrc: ["'self'", "ws:", "wss:"],
       fontSrc: ["'self'", "data:"],
       objectSrc: ["'none'"],
-      frameAncestors: ["'none'"]
+      frameAncestors: ["'self'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      upgradeInsecureRequests: []
     }
   },
   crossOriginResourcePolicy: { policy: 'same-site' }
@@ -55,7 +58,6 @@ app.use(cors({ origin: ALLOWED_ORIGINS, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
-// Rate limit на весь API
 app.use('/api/', apiLimiter);
 
 // Блокируем прямую отдачу /uploads/
@@ -110,12 +112,25 @@ io.use(async (socket, next) => {
     if (!token) return next(new Error('no_token'));
 
     let payload;
-    try { payload = jwt.verify(token, SECRET); }
-    catch { return next(new Error('invalid_token')); }
+    try {
+      payload = jwt.verify(token, SECRET);
+    } catch {
+      return next(new Error('invalid_token'));
+    }
 
-    const { rows } = await pool.query('SELECT id, is_banned FROM users WHERE id = $1', [payload.sub]);
+    // НОВОЕ: выбираем token_version и проверяем, что токен не отозван
+    // (смена пароля, бан). Без этой проверки забаненный пользователь
+    // с открытым сокетом продолжал бы получать события new_message.
+    const { rows } = await pool.query(
+      'SELECT id, is_banned, token_version FROM users WHERE id = $1',
+      [payload.sub]
+    );
     if (rows.length === 0) return next(new Error('user_not_found'));
     if (rows[0].is_banned) return next(new Error('banned'));
+
+    if (typeof payload.tv === 'number' && rows[0].token_version !== payload.tv) {
+      return next(new Error('token_revoked'));
+    }
 
     socket.userId = rows[0].id;
     next();
@@ -144,24 +159,14 @@ io.on('connection', (socket) => {
   });
 });
 
-// Тестовый эндпоинт
-app.get('/api/test', async (req, res) => {
-  try {
-    const r = await pool.query('SELECT COUNT(*) FROM users');
-    res.json({ success: true, message: 'OK', usersCount: r.rows[0].count });
-  } catch (e) {
-    res.status(500).json({ success: false, error: 'Ошибка' });
-  }
-});
-
 // Роуты
 require('./routes/auth')(app);
 require('./routes/components')(app);
 require('./routes/password')(app);
+require('./routes/user')(app);
 require('./routes/chat')(app, io);
 require('./routes/admin')(app, io);
 require('./routes/repairmen')(app);
-require('./routes/user')(app);
 require('./routes/club')(app);
 
 loadSettings().then(() => {

@@ -1,0 +1,28 @@
+{
+  "name": "Электроника Волгодонска",
+  "short_name": "Электроника",
+  "description": "Закрытое сообщество ремонтников и радиолюбителей",
+  "start_url": "/volgodonsk/",
+  "display": "standalone",
+  "background_color": "#121216",
+  "theme_color": "#4caf50",
+  "orientation": "portrait-primary",
+  "lang": "ru",
+  "scope": "/volgodonsk/",
+  "icons": [
+    {
+      "src": "/volgodonsk/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/volgodonsk/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "business"],
+  "prefer_related_applications": false
+}

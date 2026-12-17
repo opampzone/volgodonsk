@@ -24,21 +24,67 @@ async function containsBannedWords(text) {
   return rows.some(r => lower.includes(r.word.toLowerCase()));
 }
 
-async function checkSpam(userId, isPrivate) {
-  const threshold = parseInt(getSetting('spam_threshold', 5));
-  const windowSec = parseInt(getSetting('spam_block_duration', 60));
-  const table = isPrivate ? 'private_messages' : 'chat_messages';
-  const col = isPrivate ? 'sender_id' : 'user_id';
-  const { rows } = await pool.query(
-    'SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest FROM ' + table +
-    ' WHERE ' + col + ' = $1 AND created_at > NOW() - ($2 || \' seconds\')::interval',
-    [userId, String(windowSec)]
-  );
-  if (rows[0].c >= threshold) {
-    const oldest = new Date(rows[0].oldest).getTime();
-    const passed = Math.floor((Date.now() - oldest) / 1000);
-    return { blocked: true, remainingSeconds: Math.max(1, windowSec - passed) };
+// Два фиксированных запроса. Имена таблиц/колонок — в константах,
+// никакой конкатенации с переменными. Параметры — только через $1/$2.
+const SPAM_SQL = {
+  general: `
+    SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest
+      FROM chat_messages
+     WHERE user_id = $1
+       AND created_at > NOW() - ($2::int * INTERVAL '1 second')
+  `,
+  private: `
+    SELECT COUNT(*)::int AS c, MIN(created_at) AS oldest
+      FROM private_messages
+     WHERE sender_id = $1
+       AND created_at > NOW() - ($2::int * INTERVAL '1 second')
+  `,
+};
+
+// Фиксированные блокировки спама: userId -> timestamp (ms), до которого
+// запрещена отправка. В памяти процесса: при рестарте сбрасываются
+// (приемлемо для одного инстанса; при масштабировании — Redis/таблица).
+const spamBlocks = new Map();
+
+// Периодическая чистка протухших записей, чтобы Map не рос бесконечно
+// у пользователей, которые сработали порог и больше не пишут.
+const spamCleanupTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [userId, until] of spamBlocks) {
+    if (until <= now) spamBlocks.delete(userId);
   }
+}, 10 * 60 * 1000);
+if (spamCleanupTimer.unref) spamCleanupTimer.unref();
+
+async function checkSpam(userId, isPrivate) {
+  const now = Date.now();
+
+  // 1. Уже заблокирован? — возвращаем оставшееся время от момента срабатывания.
+  const blockedUntil = spamBlocks.get(userId);
+  if (blockedUntil && blockedUntil > now) {
+    return {
+      blocked: true,
+      remainingSeconds: Math.max(1, Math.ceil((blockedUntil - now) / 1000)),
+    };
+  }
+  if (blockedUntil) spamBlocks.delete(userId);
+
+  // 2. Считаем сообщения в окне.
+  const thresholdRaw = parseInt(getSetting('spam_threshold', 5), 10);
+  const windowRaw = parseInt(getSetting('spam_block_duration', 60), 10);
+  const threshold = Number.isFinite(thresholdRaw) && thresholdRaw > 0 ? thresholdRaw : 5;
+  const windowSec = Number.isFinite(windowRaw) && windowRaw > 0 ? windowRaw : 60;
+
+  const sql = isPrivate ? SPAM_SQL.private : SPAM_SQL.general;
+  const { rows } = await pool.query(sql, [userId, windowSec]);
+
+  if (rows[0].c >= threshold) {
+    // 3. Порог превышен — ставим фиксированную блокировку на windowSec секунд.
+    const until = now + windowSec * 1000;
+    spamBlocks.set(userId, until);
+    return { blocked: true, remainingSeconds: windowSec };
+  }
+
   return { blocked: false };
 }
 
@@ -201,20 +247,36 @@ module.exports = function (app, io) {
       const userId = req.user.id;
       const isAdmin = req.user.is_admin;
 
-      let { rows: messages } = await pool.query('SELECT id, user_id FROM chat_messages WHERE id = $1', [messageId]);
-      let tableName = 'chat_messages';
-      if (messages.length === 0) {
-        const { rows: pm } = await pool.query('SELECT id, sender_id as user_id FROM private_messages WHERE id = $1', [messageId]);
-        messages = pm;
-        tableName = 'private_messages';
-      }
-      if (messages.length === 0) return res.status(404).json({ error: 'Сообщение не найдено' });
+      let message = null;
+      let isPrivateMsg = false;
 
-      const message = messages[0];
+      const { rows: cm } = await pool.query(
+        'SELECT id, user_id FROM chat_messages WHERE id = $1',
+        [messageId]
+      );
+      if (cm.length > 0) {
+        message = cm[0];
+      } else {
+        const { rows: pm } = await pool.query(
+          'SELECT id, sender_id AS user_id FROM private_messages WHERE id = $1',
+          [messageId]
+        );
+        if (pm.length > 0) {
+          message = pm[0];
+          isPrivateMsg = true;
+        }
+      }
+      if (!message) return res.status(404).json({ error: 'Сообщение не найдено' });
+
       if (String(message.user_id) !== String(userId) && !isAdmin) {
         return res.status(403).json({ error: 'Нет прав' });
       }
-      await pool.query('UPDATE ' + tableName + ' SET is_deleted = true WHERE id = $1', [messageId]);
+
+      if (isPrivateMsg) {
+        await pool.query('UPDATE private_messages SET is_deleted = true WHERE id = $1', [messageId]);
+      } else {
+        await pool.query('UPDATE chat_messages SET is_deleted = true WHERE id = $1', [messageId]);
+      }
       io.emit('message_deleted', { messageId });
       res.json({ success: true });
     } catch (e) {
@@ -246,8 +308,15 @@ app.get('/api/volgodonsk/user/note', authRequired, async (req, res) => {
     }
 });
 
-  // Получить пользователя по ID (для автооткрытия чата)
+
+
+
+// Получить пользователя по ID (для автооткрытия чата)
 app.get('/api/volgodonsk/user/:id', authRequired, async (req, res) => {
+    // Защита от перехвата конкретных маршрутов (/user/note, /user/interests и т.д.)
+    if (!UUID_RE.test(req.params.id)) {
+        return res.status(404).json({ success: false, error: 'Пользователь не найден' });
+    }
     try {
         const { rows } = await pool.query(
             'SELECT id, full_name, login FROM users WHERE id = $1 AND is_banned = false',

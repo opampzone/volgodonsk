@@ -218,3 +218,78 @@ h2 {
     .member-actions { flex-direction: column; }
     .btn-action { width: 100%; text-align: center; }
 }
+
+/* ===== Модалка QR ===== */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: #1e1e24;
+    padding: 30px;
+    border-radius: 12px;
+    max-width: 320px;
+    width: 90%;
+    text-align: center;
+    border: 2px solid #2196f3;
+}
+
+.modal-content h3 {
+    color: #fff;
+    font-size: 18px;
+    margin-bottom: 10px;
+    border: none;
+    padding: 0;
+}
+
+.qr-hint {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+#qrCode {
+    display: inline-block;
+    padding: 15px;
+    background: #1e1e24;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+#qrCode img,
+#qrCode canvas {
+    display: block;
+    margin: 0 auto;
+    border-radius: 4px;
+}
+
+.qr-url {
+    color: #4caf50;
+    font-size: 12px;
+    word-break: break-all;
+    margin-bottom: 15px;
+}
+
+.btn-close-qr {
+    padding: 10px 24px;
+    background: #555;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.btn-close-qr:hover {
+    background: #666;
+}

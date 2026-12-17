@@ -39,7 +39,7 @@ function renderRepairmen(list) {
     const specs = (r.specializations || []).map(s => `<span class="spec-tag">${escapeHtml(s)}</span>`).join('');
 
     return `
-      <div class="repairman-card" data-id="${r.id}">
+      <div class="repairman-card" data-id="${escapeHtml(String(r.id))}">
         <div class="card-header">
           <div class="card-name">${escapeHtml(r.full_name)}</div>
           <div class="card-type">${typeLabel}</div>
@@ -47,10 +47,10 @@ function renderRepairmen(list) {
         ${specs ? `<div class="card-specs">${specs}</div>` : ''}
         <div class="card-location">📍 ${escapeHtml(location)}</div>
         <div class="card-resume">${escapeHtml(resume)}</div>
-        <button class="show-contact-btn" onclick="toggleContact(this, '${r.id}')">
+        <button class="show-contact-btn" data-id="${escapeHtml(String(r.id))}">
           📞 Показать контакт
         </button>
-        <div class="contact-wrapper" id="contact-${r.id}">
+        <div class="contact-wrapper" id="contact-${escapeHtml(String(r.id))}">
           <div class="loading" style="padding:20px;">Загрузка контакта...</div>
         </div>
       </div>
@@ -87,22 +87,38 @@ async function toggleContact(btn, id) {
     } else {
       const digits = phone.replace(/\D/g, '');
       const telLink = 'tel:+' + (digits.startsWith('8') ? '7' + digits.slice(1) : digits);
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=10&data=${encodeURIComponent(telLink)}`;
       const formattedPhone = formatPhone(digits);
+      const qrId = `qr-${id}`;
 
       wrapper.innerHTML = `
         <div class="qr-contact">
-          <a href="${telLink}">
-            <img src="${qrUrl}" alt="QR" class="qr-image" loading="lazy">
+          <a href="${escapeHtml(telLink)}" class="qr-link">
+            <div id="${escapeHtml(qrId)}" class="qr-box"></div>
           </a>
           <div class="qr-label">Сканируйте или нажмите на QR</div>
-          <a href="${telLink}" class="call-btn">📞 Позвонить</a>
+          <a href="${escapeHtml(telLink)}" class="call-btn">📞 Позвонить</a>
           <div class="phone-display">
-            <span class="phone-number">${formattedPhone}</span>
-            <button class="copy-btn" onclick="copyPhone(this, '${digits}')">Копировать</button>
+            <span class="phone-number">${escapeHtml(formattedPhone)}</span>
+            <button class="copy-btn" data-phone="${escapeHtml(digits)}">Копировать</button>
           </div>
         </div>
       `;
+
+      const qrContainer = document.getElementById(qrId);
+      if (qrContainer) {
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrContainer, {
+            text: telLink,
+            width: 180,
+            height: 180,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          qrContainer.textContent = telLink;
+        }
+      }
     }
 
     wrapper.classList.add('show');
@@ -128,7 +144,7 @@ function copyPhone(btn, phone) {
 
 function escapeHtml(text) {
   if (!text) return '';
-  return text.replace(/[&<>"']/g, m => ({
+  return String(text).replace(/[&<>"']/g, m => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[m]));
 }
@@ -153,6 +169,19 @@ function applyFilters() {
 
   renderRepairmen(filtered);
 }
+
+// Делегирование кликов — CSP-friendly, без inline onclick
+document.addEventListener('click', (e) => {
+  const showBtn = e.target.closest('.show-contact-btn');
+  if (showBtn) {
+    toggleContact(showBtn, showBtn.dataset.id);
+    return;
+  }
+  const copyBtn = e.target.closest('.copy-btn');
+  if (copyBtn) {
+    copyPhone(copyBtn, copyBtn.dataset.phone);
+  }
+});
 
 document.getElementById('applyFiltersBtn').addEventListener('click', applyFilters);
 

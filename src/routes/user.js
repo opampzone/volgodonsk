@@ -2,19 +2,18 @@
 const pool = require('../config/db');
 const { authRequired } = require('../middleware/auth');
 
-// Функция для безопасного удаления HTML-тегов
-function stripHtml(html) {
-  if (!html) return '';
-  return String(html)
-    .replace(/<[^>]*>?/gm, '')  // Удаляем все HTML-теги
-    .replace(/&nbsp;/g, ' ')    // Заменяем HTML-пробел на обычный пробел
-    .replace(/&amp;/g, '&')     // Амперсанд оставляем как есть
-    // &lt; и &gt; НЕ заменяем на < и >, чтобы не создать опасные символы
-    .trim();
+// Очистка пользовательского текста: убираем управляющие символы, обрезаем длину.
+// HTML здесь не экранируем — экранирование выполняется на клиенте при выводе
+// (club.js и др. используют escapeHtml). Это избегает двойного экранирования.
+function cleanText(value, maxLen) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLen);
 }
 
 module.exports = function(app) {
-  
+
   // === ПОЛУЧИТЬ интересы и предложения пользователя ===
   app.get('/api/volgodonsk/user/interests', authRequired, async (req, res) => {
     try {
@@ -22,17 +21,16 @@ module.exports = function(app) {
         'SELECT interests, suggestions FROM users WHERE id = $1',
         [req.user.id]
       );
-      
+
       if (rows.length === 0) {
         return res.status(404).json({ success: false, error: 'Пользователь не найден' });
       }
-      
-      res.json({ 
-        success: true, 
-        data: {
-          interests: rows[0].interests || '',
-          suggestions: rows[0].suggestions || ''
-        } 
+
+      // Плоский формат — именно его ожидает dashboard.js
+      res.json({
+        success: true,
+        interests: rows[0].interests || '',
+        suggestions: rows[0].suggestions || ''
       });
     } catch (e) {
       console.error('❌ Get interests:', e);
@@ -45,13 +43,8 @@ module.exports = function(app) {
     try {
       const { interests, suggestions } = req.body || {};
 
-      // ПРАВИЛЬНЫЙ ПОРЯДОК:
-      // 1. Обрезать с запасом (до 1000 и 4000 символов)
-      // 2. Очистить от HTML
-      // 3. Обрезать до финальной длины (500 и 2000)
-      
-      const cleanInterests = stripHtml(String(interests || '').slice(0, 1000)).slice(0, 500);
-      const cleanSuggestions = stripHtml(String(suggestions || '').slice(0, 4000)).slice(0, 2000);
+      const cleanInterests = cleanText(interests, 500);
+      const cleanSuggestions = cleanText(suggestions, 2000);
 
       await pool.query(
         'UPDATE users SET interests = $1, suggestions = $2 WHERE id = $3',

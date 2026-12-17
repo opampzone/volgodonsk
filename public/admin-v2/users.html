@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админка — Пользователи</title>
+    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <style>
+        .admin-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        .search-input {
+            flex: 1;
+            min-width: 240px;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            background: #fff;
+        }
+        .users-counter {
+            font-size: 13px;
+            color: #666;
+        }
+        .user-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .user-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .btn-ban {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+        .btn-ban:hover { background: #ffcdd2; }
+        .btn-unban {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        .btn-unban:hover { background: #c8e6c9; }
+        .load-more-wrapper {
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <header class="admin-header">
+            <h1>👥 Управление пользователями</h1>
+            <a href="reports.html" class="back-link">← К жалобам</a>
+        </header>
+
+        <div class="admin-controls">
+            <input type="search" id="search-input" class="search-input" placeholder="Поиск по имени, логину, email, телефону или ID...">
+            <select id="status-filter" class="filter-select">
+                <option value="all">Все пользователи</option>
+                <option value="active">Активные</option>
+                <option value="banned">Забаненные</option>
+                <option value="admin">Администраторы</option>
+                <option value="with_note">С заметками</option>
+            </select>
+            <span id="users-counter" class="users-counter"></span>
+        </div>
+
+        <div id="users-list" class="users-list">
+            <div class="loading">Загрузка...</div>
+        </div>
+    </div>
+
+    <script type="module" src="js/users.js"></script>
+</body>
+</html>
