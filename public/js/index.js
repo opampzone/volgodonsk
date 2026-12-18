@@ -1,9 +1,4 @@
 // Регистрация Service Worker для PWA
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/volgodonsk/sw.js')
-    .then(reg => console.log('✅ SW зарегистрирован'))
-    .catch(err => console.log('⚠️ SW ошибка:', err));
-}
 
 let allRepairmen = [];
 
